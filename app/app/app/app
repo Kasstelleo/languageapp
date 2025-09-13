@@ -1,0 +1,35 @@
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
+import uvicorn
+
+app = FastAPI()
+templates = Jinja2Templates(directory="templates")
+
+"""
+This function handles the GET request to the root URL ("/") of the application.
+
+Parameters:
+- request: A FastAPI Request object that contains information about the incoming request.
+
+Returns:
+- A TemplateResponse object that renders the "index.html" template with the provided context.
+  The context includes the original request object.
+"""
+@app.get("/", response_class=HTMLResponse)
+async def read_form(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})
+
+@app.post("/submit", response_class=HTMLResponse)
+async def handle_form(request: Request, user_input: str = Form(...)):
+    # You can replace this with any NLP processing
+    processed = user_input.upper()  
+    return templates.TemplateResponse("result.html", {
+        "request": request,
+        "original": user_input,
+        "processed": processed
+    })
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

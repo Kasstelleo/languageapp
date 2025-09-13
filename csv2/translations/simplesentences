@@ -1,0 +1,81 @@
+import pandas as pd
+from collections import Counter
+import re
+import numpy as np
+import os
+
+# === Config: paths ===
+sentences_file = r"C:\Users\Zekew\OneDrive\Documents\sentences_5words_cleaned.csv"
+frequency_file = "frequency_list.csv"  # will be generated here
+output_dir = r"C:\Users\Zekew\OneDrive\Documents"  # folder for output CSVs
+
+# === Step 1: Load sentences CSV with no header ===
+if not os.path.exists(sentences_file):
+    raise FileNotFoundError(f"Input sentences file not found: {sentences_file}")
+
+df = pd.read_csv(sentences_file, header=None)
+print(f"Columns in CSV: {df.columns.tolist()}")
+
+# === Step 2: Generate frequency list CSV ===
+print("Generating frequency list from sentences...")
+
+all_text = ""
+for col in df.columns:
+    all_text += " ".join(df[col].dropna().astype(str)) + " "
+
+# Clean text and extract words
+words = re.findall(r"\b[a-zA-Z']+\b", all_text.lower())
+
+# Count word frequencies
+word_counts = Counter(words)
+
+# Sort words by descending frequency and assign rank
+sorted_words = word_counts.most_common()
+frequency_list = [(word, rank + 1) for rank, (word, _) in enumerate(sorted_words)]
+
+# Save frequency list CSV
+freq_df = pd.DataFrame(frequency_list, columns=['Word', 'Rank'])
+freq_df.to_csv(os.path.join(output_dir, frequency_file), index=False, encoding='utf-8-sig')
+print(f"✅ Frequency list saved as '{frequency_file}' with {len(freq_df)} words.")
+
+# === Step 3: Load frequency list into dict for scoring ===
+frequency_df = pd.read_csv(os.path.join(output_dir, frequency_file))
+frequency_df['Word'] = frequency_df['Word'].astype(str).str.lower().str.strip()
+frequency_dict = frequency_df.set_index('Word')['Rank'].to_dict()
+
+# === Step 4: Define scoring function for rows ===
+def get_row_frequency_score(row, freq_dict, missing_rank=999999):
+    all_words = []
+    for cell in row:
+        if pd.isnull(cell):
+            continue
+        try:
+            words = str(cell).lower().strip().split()
+            all_words.extend(words)
+        except Exception:
+            continue
+    if not all_words:
+        return missing_rank
+    ranks = [freq_dict.get(word, missing_rank) for word in all_words]
+    return int(np.mean(ranks))
+
+# === Step 5: Apply scoring to dataframe ===
+df['FrequencyScore'] = df.apply(lambda row: get_row_frequency_score(row, frequency_dict), axis=1)
+
+# === Step 6: Function to filter rows by sentence length ===
+def filter_by_sentence_length(df, target_length):
+    def sentence_length(sentence):
+        if pd.isnull(sentence):
+            return 0
+        return len(str(sentence).split())
+    return df[df[0].apply(sentence_length) == target_length]
+
+# === Step 7: Create CSVs for each target sentence length ===
+target_lengths = [3, 5, 7, 9]
+for length in target_lengths:
+    filtered_df = filter_by_sentence_length(df, length)
+    sorted_df = filtered_df.sort_values('FrequencyScore').reset_index(drop=True)
+    output_file = os.path.join(output_dir, f"sentences_{length}words_cleaned_scored.csv")
+    sorted_df.to_csv(output_file, index=False, encoding='utf-8-sig')
+    print(f"✅ Saved {len(sorted_df)} rows to '{output_file}'")
+

@@ -1,0 +1,13 @@
+import cv2 as cv
+import seaborn as sns
+import nltk  # Only if you need it
+import numpy as np
+import pandas as pd
+
+# Properly escape backslashes OR use raw string with r""
+df = pd.read_csv(r"C:\Users\Zekew\OneDrive\Documents\foodcore\csv2\language.csv")
+
+# Display the first few rows of the DataFrame
+print(df.head())
+
+df['combined'] = df.iloc[:, 0].astype(str) + ' ' + df.iloc[:, 1].astype(str)

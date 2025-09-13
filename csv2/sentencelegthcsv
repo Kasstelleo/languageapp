@@ -1,0 +1,44 @@
+import pandas as pd
+import numpy as np
+
+# === STEP 1: Load your translations CSV ===
+translations_file = "translations.csv"
+translations_df = pd.read_csv(translations_file)
+
+# === STEP 2: Load a frequency list ===
+frequency_file = "frequency_list.csv"
+frequency_df = pd.read_csv(frequency_file)
+
+# Normalize frequency list
+frequency_df['Word'] = frequency_df['Word'].str.lower().str.strip()
+frequency_dict = frequency_df.set_index('Word')['Rank'].to_dict()
+
+# === STEP 3: Function to score an entire row (all cells) ===
+def get_row_frequency_score(row, freq_dict, missing_rank=999999):
+    all_words = []
+    for cell in row:
+        if pd.isnull(cell):
+            continue  # skip empty cells
+        words = str(cell).lower().strip().split()
+        all_words.extend(words)
+    if not all_words:
+        return missing_rank  # fallback if no words in row
+    ranks = [freq_dict.get(word, missing_rank) for word in all_words]
+    return int(np.mean(ranks))  # use average rank for whole row
+
+# === STEP 4: Apply to all rows ===
+translations_df['FrequencyScore'] = translations_df.apply(
+    lambda row: get_row_frequency_score(row, frequency_dict), axis=1
+)
+
+# === STEP 5: Sort by FrequencyScore (lower = more common) ===
+sorted_df = translations_df.sort_values('FrequencyScore').reset_index(drop=True)
+
+# === Optional: Drop FrequencyScore column if not needed ===
+# sorted_df = sorted_df.drop(columns=['FrequencyScore'])
+
+# === STEP 6: Save sorted CSV ===
+output_file = "sorted_translations.csv"
+sorted_df.to_csv(output_file, index=False, encoding='utf-8-sig')
+
+print(f"✅ Sorted CSV saved as {output_file} ({len(sorted_df)} rows)")

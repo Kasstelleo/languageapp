@@ -1,0 +1,29 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)  # allow cross-origin requests
+
+app = Flask(__name__)
+CORS(app)  # allow cross-origin requests
+
+app = Flask(__name__)
+CORS(app)  # allow cross-origin requests
+
+@app.route("/hello", methods=["GET"])
+def hello():
+    return jsonify(message="Hi from Flask!")
+
+@app.route("/do_something", methods=["POST"])
+@app.route("/do_something", methods=["POST"])
+def do_something():
+    data = request.json
+    # Define my_function or import it from another module
+    def my_function(input_data):
+        # Implement the function logic here
+        return f"Processed: {input_data}"
+    result = my_function(data["input"])
+    return jsonify(result=result)
+
+if __name__ == "__main__":
+    app.run(debug=True)   # use gunicorn/uwsgi + reverse proxy in production
